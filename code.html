@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Obsidian Stream | RTSP Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .glass-panel {
+            background: rgba(11, 19, 38, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .scanline-overlay {
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 0, 0, .1) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+        .noise-texture {
+            background-image: url("https://www.transparenttextures.com/patterns/carbon-fibre.png");
+            opacity: 0.05;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 3s ease-in-out infinite;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-container": "#00a572",
+                      "surface": "#0b1326",
+                      "surface-dim": "#0b1326",
+                      "on-secondary-fixed-variant": "#005236",
+                      "on-background": "#dae2fd",
+                      "secondary-fixed": "#6ffbbe",
+                      "secondary": "#4edea3",
+                      "on-secondary": "#003824",
+                      "tertiary-fixed-dim": "#ffb2b7",
+                      "surface-tint": "#adc6ff",
+                      "on-error": "#690005",
+                      "error-container": "#93000a",
+                      "inverse-primary": "#005ac2",
+                      "on-tertiary-fixed-variant": "#92002a",
+                      "on-primary-fixed": "#001a42",
+                      "tertiary-container": "#ff516a",
+                      "surface-container-low": "#131b2e",
+                      "outline-variant": "#424754",
+                      "on-tertiary-container": "#5b0017",
+                      "background": "#0b1326",
+                      "on-tertiary": "#67001b",
+                      "tertiary": "#ffb2b7",
+                      "surface-variant": "#2d3449",
+                      "on-surface": "#dae2fd",
+                      "inverse-on-surface": "#283044",
+                      "on-primary-container": "#00285d",
+                      "on-secondary-fixed": "#002113",
+                      "secondary-fixed-dim": "#4edea3",
+                      "on-tertiary-fixed": "#40000d",
+                      "error": "#ffb4ab",
+                      "primary": "#adc6ff",
+                      "on-secondary-container": "#00311f",
+                      "inverse-surface": "#dae2fd",
+                      "on-primary-fixed-variant": "#004395",
+                      "outline": "#8c909f",
+                      "on-surface-variant": "#c2c6d6",
+                      "primary-fixed-dim": "#adc6ff",
+                      "surface-container-highest": "#2d3449",
+                      "primary-container": "#4d8eff",
+                      "primary-fixed": "#d8e2ff",
+                      "on-error-container": "#ffdad6",
+                      "surface-container-high": "#222a3d",
+                      "tertiary-fixed": "#ffdadb",
+                      "on-primary": "#002e6a",
+                      "surface-container-lowest": "#060e20",
+                      "surface-container": "#171f33",
+                      "surface-bright": "#31394d"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sidebar-width": "280px",
+                      "unit": "4px",
+                      "panel-gap": "12px",
+                      "margin-page": "24px",
+                      "gutter": "16px"
+              },
+              "fontFamily": {
+                      "label-sm": ["JetBrains Mono"],
+                      "headline-md-mobile": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "data-tabular": ["JetBrains Mono"]
+              },
+              "fontSize": {
+                      "label-sm": ["11px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                      "headline-md-mobile": ["18px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                      "display-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-md": ["14px", {"lineHeight": "1.5", "letterSpacing": "0", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "1.4", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "data-tabular": ["13px", {"lineHeight": "1.4", "letterSpacing": "0", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md overflow-hidden h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center px-margin-page h-16 w-full bg-surface/80 backdrop-blur-xl border-b border-white/10 shadow-sm z-50">
+<div class="flex items-center gap-4">
+<span class="font-headline-md text-headline-md font-bold tracking-tight text-primary">Obsidian Stream</span>
+</div>
+<div class="flex-1 max-w-2xl px-8">
+<!-- Connection Center -->
+<div class="flex items-center bg-surface-container rounded-lg border border-white/10 p-1 group focus-within:border-primary transition-colors">
+<div class="px-3 flex items-center text-on-surface-variant group-focus-within:text-primary">
+<span class="material-symbols-outlined text-[20px]">link</span>
+</div>
+<input class="bg-transparent border-none text-on-surface placeholder:text-outline focus:ring-0 flex-1 font-data-tabular text-data-tabular py-2" placeholder="Enter RTSP URL..." type="text" value="rtsp://192.168.1.1:8554/live"/>
+<button class="bg-primary hover:bg-primary/90 text-on-primary font-bold px-6 py-1.5 rounded transition-all active:scale-95 text-body-md">
+                    Connect
+                </button>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-on-surface-variant">
+<button class="hover:text-primary transition-colors material-symbols-outlined">settings</button>
+<button class="hover:text-primary transition-colors material-symbols-outlined">help</button>
+<button class="hover:text-primary transition-colors material-symbols-outlined text-[28px]">account_circle</button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="flex flex-col py-panel-gap bg-surface/80 backdrop-blur-xl border-r border-white/10 w-sidebar-width h-full shrink-0">
+<div class="px-6 mb-8">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center border border-white/10 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A futuristic biometric avatar of a security operator in a high-tech surveillance room, illuminated by blue and teal neon screens. The style is sharp, cinematic, and professional with deep navy and obsidian tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsUdRBgXg1jyIg0fkCEmD-ANZooxIqprb_GYfHV42goI_vgwTitoQAYE3KjhVfZdjS6_7eWo5SNhEfNQ0AFJ19nvekJf3f_2dkC6bO3htvJYJB9YqyWxYUn8lr5HPAEC40FagbMWHV9Y3J8jV85q2KVOdVVs-PnrdFzLTB2cX89sLWsAGDqQ4jwJ11YcwOhAfvZCa4we6T6gXQvA23JqJst5cWdFRflCAv9EXXuZ1nXxDdztXiI6AGoKfsePvjAoJ2QTAuN0pbK0s"/>
+</div>
+<div>
+<h3 class="font-bold text-on-surface text-body-md leading-tight">Stream Manager</h3>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Vigilant Node 01</p>
+</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Active Tab: Cameras -->
+<a class="flex items-center gap-4 px-6 py-3 bg-primary-container/20 text-primary border-l-4 border-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">videocam</span>
+<span class="font-label-sm text-label-sm">Cameras</span>
+</a>
+<a class="flex items-center gap-4 px-6 py-3 text-on-surface-variant hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-label-sm text-label-sm">History</span>
+</a>
+<a class="flex items-center gap-4 px-6 py-3 text-on-surface-variant hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-label-sm text-label-sm">Analytics</span>
+</a>
+<a class="flex items-center gap-4 px-6 py-3 text-on-surface-variant hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings_input_component</span>
+<span class="font-label-sm text-label-sm">System</span>
+</a>
+</nav>
+<div class="mt-auto border-t border-white/5 pt-4">
+<a class="flex items-center gap-4 px-6 py-3 text-on-surface-variant hover:bg-white/5 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">terminal</span>
+<span class="font-label-sm text-label-sm">Logs</span>
+</a>
+</div>
+</aside>
+<!-- Main Stage -->
+<main class="flex-1 relative flex flex-col bg-surface-container-lowest p-6 overflow-hidden">
+<!-- Stage Header Information -->
+<div class="flex justify-between items-end mb-4">
+<div>
+<h1 class="font-display-lg text-display-lg text-on-surface">Vigilant Primary</h1>
+<p class="text-on-surface-variant">RTSP Protocol Handshake: <span class="text-primary font-data-tabular">Awaiting Signal</span></p>
+</div>
+<div class="flex gap-2">
+<button class="glass-panel px-4 py-2 flex items-center gap-2 hover:bg-white/5 transition-all rounded">
+<span class="material-symbols-outlined text-[18px]">screenshot</span>
+<span class="text-label-sm font-label-sm">Capture</span>
+</button>
+<button class="glass-panel px-4 py-2 flex items-center gap-2 hover:bg-white/5 transition-all rounded">
+<span class="material-symbols-outlined text-[18px]">record_voice_over</span>
+<span class="text-label-sm font-label-sm">Audio</span>
+</button>
+</div>
+</div>
+<!-- Video Viewport -->
+<div class="flex-1 relative glass-panel rounded-xl overflow-hidden group shadow-2xl">
+<!-- No Signal State -->
+<div class="absolute inset-0 flex flex-col items-center justify-center bg-black/40">
+<div class="noise-texture absolute inset-0 z-0"></div>
+<div class="scanline-overlay absolute inset-0 z-10"></div>
+<div class="relative z-20 flex flex-col items-center">
+<span class="material-symbols-outlined text-[84px] text-surface-variant animate-pulse-soft">sensors_off</span>
+<div class="mt-4 text-center">
+<span class="font-label-sm text-label-sm text-outline tracking-widest uppercase">Signal Lost</span>
+<h2 class="font-headline-md text-headline-md text-on-surface-variant mt-1">NO SIGNAL DETECTED</h2>
+</div>
+</div>
+</div>
+<!-- Feed Badges Overlay -->
+<div class="absolute top-4 left-4 z-30 flex gap-2">
+<div class="flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Idle</span>
+</div>
+<div class="flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+<span class="font-label-sm text-label-sm text-on-surface-variant">V-NODE-01</span>
+</div>
+</div>
+<!-- Corner timestamp overlay -->
+<div class="absolute top-4 right-4 z-30">
+<div class="bg-black/60 backdrop-blur-md px-3 py-1 rounded-md border border-white/10">
+<span class="font-data-tabular text-data-tabular text-on-surface" id="timestamp">2024-05-24 14:02:55.042</span>
+</div>
+</div>
+<!-- Timeline Controller (Simplified for Idle State) -->
+<div class="absolute bottom-0 left-0 right-0 h-16 glass-panel border-0 border-t border-white/10 flex items-center px-6 z-30">
+<div class="flex gap-4 items-center">
+<button class="text-on-surface-variant hover:text-primary transition-colors material-symbols-outlined">play_arrow</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors material-symbols-outlined">stop</button>
+<div class="h-4 w-[1px] bg-white/10"></div>
+<span class="font-data-tabular text-data-tabular text-on-surface-variant">00:00:00 / 00:00:00</span>
+</div>
+<div class="flex-1 mx-8 h-1 bg-white/5 rounded-full relative overflow-hidden">
+<!-- Playback progress track would be here -->
+<div class="absolute inset-0 bg-gradient-to-r from-primary/20 to-transparent w-0"></div>
+</div>
+<div class="flex gap-3">
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer text-[20px]">volume_off</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer text-[20px]">fullscreen</span>
+</div>
+</div>
+</div>
+<!-- Contextual Layout Elements -->
+<div class="grid grid-cols-3 gap-4 mt-4 h-32 shrink-0">
+<div class="glass-panel p-4 flex flex-col justify-between">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate Stability</span>
+<div class="flex items-end gap-1 h-8">
+<div class="w-1 bg-secondary/20 h-4"></div>
+<div class="w-1 bg-secondary/20 h-6"></div>
+<div class="w-1 bg-secondary/20 h-3"></div>
+<div class="w-1 bg-secondary/20 h-5"></div>
+<div class="w-1 bg-secondary/20 h-7"></div>
+</div>
+</div>
+<div class="glass-panel p-4 flex flex-col justify-between">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Frame Buffer</span>
+<div class="text-headline-md font-headline-md text-on-surface">0.0<span class="text-body-md text-on-surface-variant ml-1">ms</span></div>
+</div>
+<div class="glass-panel p-4 flex flex-col justify-between border-l-4 border-tertiary-container/50">
+<div class="flex justify-between items-start">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Alerts</span>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]">warning</span>
+</div>
+<div class="text-body-md text-tertiary-fixed-dim">No incoming data stream</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Footer System Status Bar -->
+<footer class="fixed bottom-0 left-0 w-full flex justify-between items-center px-margin-page h-8 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-md border-t border-white/10">
+<div class="flex items-center gap-6">
+<span class="font-label-sm text-label-sm text-on-surface-variant">© 2024 Obsidian Surveillance Systems</span>
+<div class="flex gap-4">
+<a class="text-on-surface-variant hover:text-on-surface font-data-tabular text-data-tabular cursor-pointer">Privacy</a>
+<a class="text-on-surface-variant hover:text-on-surface font-data-tabular text-data-tabular cursor-pointer">Compliance</a>
+<a class="text-on-surface-variant hover:text-on-surface font-data-tabular text-data-tabular cursor-pointer">Docs</a>
+</div>
+</div>
+<div class="flex items-center gap-6 font-data-tabular text-data-tabular">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Network:</span>
+<span class="text-primary font-bold">0 KB/s</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">FPS:</span>
+<span class="text-primary font-bold">0</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">CPU:</span>
+<span class="text-secondary font-bold">2%</span>
+</div>
+<div class="flex items-center gap-2 px-2 py-0.5 bg-secondary/10 rounded">
+<div class="w-1.5 h-1.5 rounded-full bg-secondary"></div>
+<span class="text-secondary text-[10px] font-bold uppercase">System Nominal</span>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interaction: Live Timestamp Updater
+        function updateTimestamp() {
+            const el = document.getElementById('timestamp');
+            if (el) {
+                const now = new Date();
+                const pad = (n) => n.toString().padStart(2, '0');
+                const padMs = (n) => n.toString().padStart(3, '0');
+                const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+                const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}.${padMs(now.getMilliseconds())}`;
+                el.textContent = `${dateStr} ${timeStr}`;
+            }
+        }
+        setInterval(updateTimestamp, 43); // Refresh at roughly ~23fps to mimic sensor data jitter
+
+        // Micro-interaction: Input focus effect
+        const connectInput = document.querySelector('input[type="text"]');
+        connectInput.addEventListener('focus', () => {
+            connectInput.parentElement.classList.add('shadow-[0_0_15px_rgba(173,198,255,0.15)]');
+        });
+        connectInput.addEventListener('blur', () => {
+            connectInput.parentElement.classList.remove('shadow-[0_0_15px_rgba(173,198,255,0.15)]');
+        });
+    </script>
+</body></html>
